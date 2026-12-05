@@ -10,7 +10,7 @@ from eth_consensus_specs.test.context import (
 )
 from eth_consensus_specs.test.helpers.constants import (
     EIP8321,
-    HEZE,
+    GLOAS,
     MINIMAL,
 )
 from eth_consensus_specs.test.helpers.eip8321.fork import (
@@ -24,7 +24,7 @@ from eth_consensus_specs.test.helpers.state import (
 from eth_consensus_specs.test.utils import with_meta_tags
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @spec_test
 @with_state
 @with_meta_tags(EIP8321_FORK_TEST_META_TAGS)
@@ -32,7 +32,7 @@ def test_fork_base_state(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @spec_test
 @with_state
 @with_meta_tags(EIP8321_FORK_TEST_META_TAGS)
@@ -41,7 +41,7 @@ def test_fork_next_epoch(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @spec_test
 @with_state
 @with_meta_tags(EIP8321_FORK_TEST_META_TAGS)
@@ -50,7 +50,7 @@ def test_fork_next_epoch_with_block(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @spec_test
 @with_state
 @with_meta_tags(EIP8321_FORK_TEST_META_TAGS)
@@ -60,7 +60,7 @@ def test_fork_many_next_epoch(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @with_custom_state(balances_fn=low_balances, threshold_fn=lambda spec: spec.config.EJECTION_BALANCE)
 @spec_test
 @with_meta_tags(EIP8321_FORK_TEST_META_TAGS)
@@ -68,7 +68,7 @@ def test_fork_random_low_balances(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @with_custom_state(
     balances_fn=misc_balances, threshold_fn=lambda spec: spec.config.EJECTION_BALANCE
 )
@@ -78,7 +78,7 @@ def test_fork_random_misc_balances(spec, phases, state):
     yield from run_fork_test(phases[EIP8321], state)
 
 
-@with_phases(phases=[HEZE], other_phases=[EIP8321])
+@with_phases(phases=[GLOAS], other_phases=[EIP8321])
 @with_presets(
     [MINIMAL],
     reason="mainnet config leads to larger validator set than limit of public/private keys pre-generated",

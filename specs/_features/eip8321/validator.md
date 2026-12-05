@@ -27,7 +27,7 @@ validator" to implement EIP-8321.
 ## Prerequisites
 
 This document is an extension of the
-[Heze -- Honest Validator](../../heze/validator.md) guide. All behaviors and
+[Gloas -- Honest Validator](../../gloas/validator.md) guide. All behaviors and
 definitions defined in this document, and documents it extends, carry over
 unless explicitly noted or overridden.
 
