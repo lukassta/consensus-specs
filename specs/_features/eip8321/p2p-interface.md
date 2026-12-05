@@ -49,7 +49,6 @@ class Seen:
     execution_payload_bid_counts: Counter[tuple[Slot, Hash32, Root, BuilderIndex]]
     best_execution_payload_bid: dict[tuple[Slot, Hash32, Root], Gwei]
     proposer_preferences: dict[tuple[Slot, Root], ProposerPreferences]
-    inclusion_list_counts: Counter[tuple[Slot, Root, ValidatorIndex]]
     # [New in EIP8321]
     randao_commitment_registration_indices: set[ValidatorIndex]
 ```
@@ -63,8 +62,6 @@ def compute_fork_version(epoch: Epoch) -> Version:
     """
     if epoch >= EIP8321_FORK_EPOCH:
         return EIP8321_FORK_VERSION
-    if epoch >= HEZE_FORK_EPOCH:
-        return HEZE_FORK_VERSION
     if epoch >= GLOAS_FORK_EPOCH:
         return GLOAS_FORK_VERSION
     if epoch >= FULU_FORK_EPOCH:

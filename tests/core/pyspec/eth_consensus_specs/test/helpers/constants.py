@@ -64,7 +64,7 @@ PREVIOUS_FORK_OF = {
     EIP8025: GLOAS,
     EIP8148: HEZE,
     EIP8205: HEZE,
-    EIP8321: HEZE,
+    EIP8321: GLOAS,
 }
 
 # For fork transition tests

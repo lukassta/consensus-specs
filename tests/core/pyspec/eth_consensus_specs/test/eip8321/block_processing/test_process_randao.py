@@ -1,7 +1,9 @@
 from eth_consensus_specs.test.context import (
     always_bls,
     expect_assertion_error,
+    single_phase,
     spec_state_test,
+    spec_test,
     with_eip8321_and_later,
 )
 from eth_consensus_specs.test.helpers.block import build_empty_block
@@ -35,6 +37,15 @@ def run_process_randao(spec, state, block, valid=True):
 
 
 @with_eip8321_and_later
+@spec_test
+@single_phase
+def test_keccak256_known_answer(spec):
+    assert spec.keccak256(b"") == spec.Bytes32(
+        "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    )
+
+
+@with_eip8321_and_later
 @spec_state_test
 def test_hash_chain_reveal(spec, state):
     next_slot(spec, state)
@@ -47,12 +58,12 @@ def test_hash_chain_reveal(spec, state):
     block = build_empty_block(spec, state)
     reveal = block.body.hash_chain_reveal
     assert reveal != spec.Bytes32()
-    assert spec.blake3(spec.HASH_CHAIN_RANDAO_DST + reveal) == commitment
+    assert spec.keccak256(spec.HASH_CHAIN_RANDAO_DST + reveal) == commitment
 
     yield from run_process_randao(spec, state, block)
 
     # The raw reveal is folded in with a hash accumulator
-    assert spec.get_randao_mix(state, epoch) == spec.blake3(pre_mix + reveal)
+    assert spec.get_randao_mix(state, epoch) == spec.keccak256(pre_mix + reveal)
     # And the chain walks one link back
     assert state.randao_commitments[proposer_index] == reveal
 
@@ -133,7 +144,7 @@ def test_invalid_zero_hash_chain_reveal(spec, state):
 
     # Committing to the hash of the zero word would let a zero reveal pass the chain
     # step, but the sentinel guard rejects it first
-    state.randao_commitments[proposer_index] = spec.blake3(
+    state.randao_commitments[proposer_index] = spec.keccak256(
         spec.HASH_CHAIN_RANDAO_DST + spec.Bytes32()
     )
     block.body.hash_chain_reveal = spec.Bytes32()

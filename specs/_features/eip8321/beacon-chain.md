@@ -23,8 +23,6 @@
     - [`BeaconBlockBody`](#beaconblockbody)
     - [`BeaconState`](#beaconstate)
 - [Helpers](#helpers)
-  - [Crypto](#crypto)
-    - [New `blake3`](#new-blake3)
   - [Validator registry](#validator-registry)
     - [Modified `add_validator_to_registry`](#modified-add_validator_to_registry)
   - [RANDAO verifications](#randao-verifications)
@@ -79,7 +77,7 @@ Retiring that path will also need a way to push already-onboarded validators who
 never registered to do so, for example by no longer accepting blocks from them;
 this upgrade does not specify that mechanism.
 
-*Note*: This specification is built upon [Heze](../../heze/beacon-chain.md).
+*Note*: This specification is built upon [Gloas](../../gloas/beacon-chain.md).
 
 ## Types
 
@@ -180,13 +178,15 @@ the other is empty.
 
 ```python
 class BeaconBlockBody(ProgressiveContainer):
-    ACTIVE_FIELDS = active_fields(width=15, gaps=(1, 6))
+    ACTIVE_FIELDS = active_fields(width=15)
 
     randao_reveal: BLSSignature
+    eth1_data: Eth1Data
     graffiti: Bytes32
     proposer_slashings: ProposerSlashings
     attester_slashings: AttesterSlashings
     attestations: Attestations
+    deposits: Deposits
     voluntary_exits: VoluntaryExits
     sync_aggregate: SyncAggregate
     bls_to_execution_changes: BLSToExecutionChanges
@@ -203,7 +203,7 @@ class BeaconBlockBody(ProgressiveContainer):
 
 ```python
 class BeaconState(ProgressiveContainer):
-    ACTIVE_FIELDS = active_fields(width=48, gaps=(8, 9, 10, 28))
+    ACTIVE_FIELDS = active_fields(width=48)
 
     genesis_time: Uint64
     genesis_validators_root: Root
@@ -213,6 +213,9 @@ class BeaconState(ProgressiveContainer):
     block_roots: BlockRoots
     state_roots: StateRoots
     historical_roots: HistoricalRoots
+    eth1_data: Eth1Data
+    eth1_data_votes: Eth1DataVotes
+    eth1_deposit_index: Uint64
     validators: Validators
     balances: Balances
     randao_mixes: RandaoMixes
@@ -230,6 +233,7 @@ class BeaconState(ProgressiveContainer):
     next_withdrawal_index: WithdrawalIndex
     next_withdrawal_validator_index: ValidatorIndex
     historical_summaries: HistoricalSummaries
+    deposit_requests_start_index: Uint64
     deposit_balance_to_consume: Gwei
     exit_balance_to_consume: Gwei
     earliest_exit_epoch: Epoch
@@ -254,18 +258,6 @@ class BeaconState(ProgressiveContainer):
 ```
 
 ## Helpers
-
-### Crypto
-
-#### New `blake3`
-
-```python
-def blake3(data: bytes) -> Bytes32:
-    """
-    Return the BLAKE3 hash of ``data``.
-    """
-    return Bytes32(blake3_hash(data).digest())
-```
 
 ### Validator registry
 
@@ -304,7 +296,7 @@ def verify_hash_chain_reveal(
     assert body.hash_chain_reveal != Bytes32()
     assert body.randao_reveal == G2_POINT_AT_INFINITY
     commitment = state.randao_commitments[proposer_index]
-    assert blake3(HASH_CHAIN_RANDAO_DST + body.hash_chain_reveal) == commitment
+    assert keccak256(HASH_CHAIN_RANDAO_DST + body.hash_chain_reveal) == commitment
 ```
 
 #### New `verify_bls_randao_reveal`
@@ -341,6 +333,7 @@ def process_epoch(state: BeaconState) -> None:
     # [New in EIP8321]
     process_pending_randao_commitments(state)
     process_slashings(state)
+    process_eth1_data_reset(state)
     process_pending_deposits(state)
     process_pending_consolidations(state)
     process_builder_pending_payments(state)
@@ -402,7 +395,7 @@ def process_randao(state: BeaconState, body: BeaconBlockBody) -> None:
     # [New in EIP8321]
     if state.randao_commitments[proposer_index] != UNSET_RANDAO_COMMITMENT:
         verify_hash_chain_reveal(state, body, proposer_index)
-        mix = blake3(get_randao_mix(state, epoch) + body.hash_chain_reveal)
+        mix = keccak256(get_randao_mix(state, epoch) + body.hash_chain_reveal)
         state.randao_mixes[epoch % EPOCHS_PER_HISTORICAL_VECTOR] = mix
         state.randao_commitments[proposer_index] = body.hash_chain_reveal
     else:
@@ -424,6 +417,8 @@ def process_operations(
     body: BeaconBlockBody,
     parent_slot: Slot,
 ) -> None:
+    assert len(body.deposits) == 0
+
     def for_ops(operations: Sequence[Any], fn: Callable[..., None], *args: Any) -> None:
         for operation in operations:
             fn(state, operation, *args)
