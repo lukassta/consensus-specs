@@ -23,8 +23,6 @@
     - [`BeaconBlockBody`](#beaconblockbody)
     - [`BeaconState`](#beaconstate)
 - [Helpers](#helpers)
-  - [Crypto](#crypto)
-    - [New `blake3`](#new-blake3)
   - [Validator registry](#validator-registry)
     - [Modified `add_validator_to_registry`](#modified-add_validator_to_registry)
   - [RANDAO verifications](#randao-verifications)
@@ -261,18 +259,6 @@ class BeaconState(ProgressiveContainer):
 
 ## Helpers
 
-### Crypto
-
-#### New `blake3`
-
-```python
-def blake3(data: bytes) -> Bytes32:
-    """
-    Return the BLAKE3 hash of ``data``.
-    """
-    return Bytes32(blake3_hash(data).digest())
-```
-
 ### Validator registry
 
 #### Modified `add_validator_to_registry`
@@ -310,7 +296,7 @@ def verify_hash_chain_reveal(
     assert body.hash_chain_reveal != Bytes32()
     assert body.randao_reveal == G2_POINT_AT_INFINITY
     commitment = state.randao_commitments[proposer_index]
-    assert blake3(HASH_CHAIN_RANDAO_DST + body.hash_chain_reveal) == commitment
+    assert keccak256(HASH_CHAIN_RANDAO_DST + body.hash_chain_reveal) == commitment
 ```
 
 #### New `verify_bls_randao_reveal`
@@ -409,7 +395,7 @@ def process_randao(state: BeaconState, body: BeaconBlockBody) -> None:
     # [New in EIP8321]
     if state.randao_commitments[proposer_index] != UNSET_RANDAO_COMMITMENT:
         verify_hash_chain_reveal(state, body, proposer_index)
-        mix = blake3(get_randao_mix(state, epoch) + body.hash_chain_reveal)
+        mix = keccak256(get_randao_mix(state, epoch) + body.hash_chain_reveal)
         state.randao_mixes[epoch % EPOCHS_PER_HISTORICAL_VECTOR] = mix
         state.randao_commitments[proposer_index] = body.hash_chain_reveal
     else:
