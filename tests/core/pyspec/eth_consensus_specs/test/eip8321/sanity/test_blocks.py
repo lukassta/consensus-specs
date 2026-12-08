@@ -24,15 +24,23 @@ def test_randao_commitment_registration_lifecycle(spec, state):
         get_signed_registration(spec, state, validator_index=index)
         for index in range(len(state.validators))
     ]
-    assert len(registrations) <= spec.MAX_RANDAO_COMMITMENT_REGISTRATIONS
+    # Split the registrations into blocks that respect the per-block cap
+    max_registrations = spec.MAX_RANDAO_COMMITMENT_REGISTRATIONS
+    registration_batches = [
+        registrations[start : start + max_registrations]
+        for start in range(0, len(registrations), max_registrations)
+    ]
 
     yield "pre", state
 
-    block = build_empty_block_for_next_slot(spec, state)
-    block.body.randao_commitment_registrations = spec.RandaoCommitmentRegistrations(
-        data=registrations
-    )
-    blocks = [state_transition_and_sign_block(spec, state, block)]
+    # Include every batch in the same epoch so that the whole queue activates together
+    registration_epoch = spec.get_current_epoch(state)
+    blocks = []
+    for batch in registration_batches:
+        block = build_empty_block_for_next_slot(spec, state)
+        block.body.randao_commitment_registrations = spec.RandaoCommitmentRegistrations(data=batch)
+        blocks.append(state_transition_and_sign_block(spec, state, block))
+    assert spec.get_current_epoch(state) == registration_epoch
 
     # The registrations are queued, and every validator is still on the legacy path
     assert len(state.pending_randao_commitments) == len(registrations)
