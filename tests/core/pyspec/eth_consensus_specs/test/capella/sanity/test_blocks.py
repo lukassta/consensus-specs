@@ -23,7 +23,7 @@ from eth_consensus_specs.test.helpers.constants import (
 from eth_consensus_specs.test.helpers.deposits import (
     prepare_state_and_deposit,
 )
-from eth_consensus_specs.test.helpers.forks import is_post_electra, is_post_gloas
+from eth_consensus_specs.test.helpers.forks import is_post_eip8321, is_post_electra, is_post_gloas
 from eth_consensus_specs.test.helpers.keys import pubkeys
 from eth_consensus_specs.test.helpers.state import (
     next_epoch_via_block,
@@ -558,12 +558,16 @@ def _insert_validator(spec, state, balance):
     state.previous_epoch_participation.append(spec.ParticipationFlags(0b0000_0000))
     state.current_epoch_participation.append(spec.ParticipationFlags(0b0000_0000))
     state.inactivity_scores.append(0)
+    if is_post_eip8321(spec):
+        state.randao_commitments.append(spec.UNSET_RANDAO_COMMITMENT)
 
     return validator_index
 
 
 def _run_activate_and_partial_withdrawal(spec, state, initial_balance):
     validator_index = _insert_validator(spec, state, balance=initial_balance)
+    if is_post_eip8321(spec):
+        assert len(state.randao_commitments) == len(state.validators)
 
     # To make it eligible activation
     transition_to(spec, state, spec.compute_start_slot_at_epoch(2) - 1)
